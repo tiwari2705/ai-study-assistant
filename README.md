@@ -1,139 +1,163 @@
-<p align="center">
-  <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
-      <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-light.svg">
-      <img height="100" alt="Endee" src="docs/assets/logo-dark.svg">
-  </picture>
-</p>
+# AI Study Assistant — Powered by Endee
 
-<p align="center">
-    <b>High-performance open-source vector database for AI search, RAG, semantic search, and hybrid retrieval.</b>
-</p>
+An AI-powered study assistant that lets you upload notes and ask questions about them. Built using [Endee](https://github.com/endee-io/endee) as the vector database, `sentence-transformers` for semantic embeddings, and Groq (LLaMA 3) as the LLM.
 
-<p align="center">
-    <a href="./docs/getting-started.md"><img src="https://img.shields.io/badge/Quick_Start-Local_Setup-success?style=flat-square" alt="Quick Start"></a>
-    <a href="https://docs.endee.io/quick-start"><img src="https://img.shields.io/badge/Docs-Quick_Start-success?style=flat-square" alt="Docs"></a>
-    <a href="https://github.com/endee-io/endee/blob/master/LICENSE"><img src="https://img.shields.io/github/license/endee-io/endee?style=flat-square" alt="License"></a>
-    <a href="https://discord.gg/5HFGqDZQE3"><img src="https://img.shields.io/badge/Discord-Join_Chat-5865F2?logo=discord&style=flat-square" alt="Discord"></a>
-    <a href="https://endee.io/"><img src="https://img.shields.io/badge/Website-Endee-111111?style=flat-square" alt="Website"></a>
-    <!-- <a href="https://endee.io/benchmarks"><img src="https://img.shields.io/badge/Benchmarks-Coming_Soon-1F8B4C?style=flat-square" alt="Benchmarks"></a> -->
-    <!-- <a href="https://endee.io/cloud"><img src="https://img.shields.io/badge/Cloud-Coming_Soon-2496ED?style=flat-square" alt="Cloud"></a> -->
-</p>
+---
 
-<p align="center">
-<strong><a href="./docs/getting-started.md">Quick Start</a> • <a href="#why-endee">Why Endee</a> • <a href="#use-cases">Use Cases</a> • <a href="#features">Features</a> • <a href="#api-and-clients">API and Clients</a> • <a href="#docs-and-links">Docs</a> • <a href="#community-and-contact">Contact</a></strong>
-</p>
+## Project Overview
 
-# Endee: Open-Source Vector Database for AI Search
+This project demonstrates a **RAG (Retrieval Augmented Generation)** pipeline where:
 
-**Endee** is a high-performance open-source vector database built for AI search and retrieval workloads. It is designed for teams building **RAG pipelines**, **semantic search**, **hybrid search**, recommendation systems, and filtered vector retrieval APIs that need production-oriented performance and control.
+1. You paste your study notes into the UI
+2. The backend encodes them into vector embeddings using `all-MiniLM-L6-v2`
+3. When you ask a question, the most semantically relevant note is retrieved
+4. That context is passed to LLaMA 3 via Groq to generate a grounded answer
 
-Endee combines vector search with filtering, sparse retrieval support, backup workflows, and deployment flexibility across local builds and Docker-based environments. The project is implemented in C++ and optimized for modern CPU targets, including AVX2, AVX512, NEON, and SVE2.
+Endee serves as the high-performance vector store powering the semantic search layer.
 
-If you want the fastest path to evaluate Endee locally, start with the [Getting Started guide](./docs/getting-started.md) or the hosted docs at [docs.endee.io](https://docs.endee.io/quick-start).
+---
 
-## Why Endee
+## System Design
 
-- Built as a dedicated vector database for AI applications, search systems, and retrieval-heavy workloads.
-- Supports dense vector retrieval plus sparse search capabilities for hybrid search use cases.
-- Includes payload filtering for metadata-aware retrieval and application-specific query logic.
-- Ships with operational features already documented in this repo, including backup flows and runtime observability.
-- Offers flexible deployment paths: local scripts, manual builds, Docker images, and prebuilt registry images.
-
-## Getting Started
-
-The full installation, build, Docker, runtime, and authentication instructions are in [docs/getting-started.md](./docs/getting-started.md).
-
-Fastest local path:
-
-```bash
-chmod +x ./install.sh ./run.sh
-./install.sh --release --avx2
-./run.sh
+```
+Frontend (HTML/CSS/JS)
+        |
+        | HTTP (REST)
+        v
+Flask Backend (Python)
+   ├── /upload  →  Encode text → Store embedding (rag.py)
+   └── /ask     →  Encode query → Semantic search → Groq LLM → Answer
+        |
+        v
+   sentence-transformers (all-MiniLM-L6-v2)
+        |
+        v
+   Endee Vector DB (via Docker on port 8080)
+        |
+        v
+   Groq API (LLaMA 3 — llama3-8b-8192)
 ```
 
-The server listens on port `8080`. For detailed setup paths, supported operating systems, CPU optimization flags, Docker usage, and authentication examples, use:
+---
 
-- [Getting Started](./docs/getting-started.md)
-- [Hosted Quick Start Docs](https://docs.endee.io/quick-start)
+## How Endee Is Used
 
-## Use Cases
+Endee is the vector database that stores and retrieves document embeddings. It runs locally via Docker and exposes a REST API on port `8080`. The RAG pipeline uses Endee for:
 
-### RAG and AI Retrieval
+- Storing dense vector embeddings of uploaded notes
+- Performing fast approximate nearest-neighbor (ANN) search to find the most relevant context for a given query
 
-Use Endee as the retrieval layer for question answering, chat assistants, copilots, and other RAG applications that need fast vector search with metadata-aware filtering.
+---
 
-### Agentic AI and AI Agent Memory
+## Tech Stack
 
-Use Endee as the long-term memory and context retrieval layer for AI agents built with frameworks like LangChain, CrewAI, AutoGen, and LlamaIndex. Store and retrieve past observations, tool outputs, conversation history, and domain knowledge mid-execution with low-latency filtered vector search, so your autonomous agents get the right context without stalling their reasoning loop.
+| Layer | Technology |
+|---|---|
+| Vector DB | Endee (self-hosted via Docker) |
+| Embeddings | sentence-transformers `all-MiniLM-L6-v2` |
+| LLM | LLaMA 3 8B via Groq API |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, Vanilla JS |
 
-### Semantic Search
+---
 
-Build semantic search experiences for documents, products, support content, and knowledge bases using vector similarity search instead of exact keyword-only matching.
+## Setup & Running
 
-### Hybrid Search
+### Prerequisites
 
-Combine dense retrieval, sparse vectors, and filtering to improve relevance for search workflows where both semantic understanding and term-level precision matter.
+- Python 3.10+
+- Docker Desktop
+- A free Groq API key from [https://console.groq.com/keys](https://console.groq.com/keys)
 
-### Recommendations and Matching
+---
 
-Support recommendation, similarity matching, and nearest-neighbor retrieval workflows across text, embeddings, and other high-dimensional representations.
+### 1. Fork & Clone
 
-## Features
+```bash
+# Star and fork https://github.com/endee-io/endee first, then:
+git clone https://github.com/YOUR_USERNAME/endee.git
+cd endee
+```
 
-- **Vector search** for AI retrieval and semantic similarity workloads.
-- **Hybrid retrieval support** with sparse vector capabilities documented in [docs/sparse.md](./docs/sparse.md).
-- **Payload filtering** for structured retrieval logic documented in [docs/filter.md](./docs/filter.md).
-- **Backup APIs and flows** documented in [docs/backup-system.md](./docs/backup-system.md).
-- **Operational logging and instrumentation** documented in [docs/logs.md](./docs/logs.md) and [docs/mdbx-instrumentation.md](./docs/mdbx-instrumentation.md).
-- **CPU-targeted builds** for AVX2, AVX512, NEON, and SVE2 deployments.
-- **Docker deployment options** for local and server environments.
+### 2. Start Endee Vector DB
 
-## API and Clients
+```bash
+docker-compose up -d
+```
 
-Endee exposes an HTTP API for managing indexes and serving retrieval workloads. The current repo documentation and examples focus on running the server directly and calling its API endpoints.
+Endee will be running at `http://localhost:8080`.
 
-Current developer entry points:
+### 3. Set Up the Backend
 
-- [Getting Started](./docs/getting-started.md) for local build and run flows
-- [Hosted Docs](https://docs.endee.io/quick-start) for product documentation
-- [Release Notes 1.0.0](https://github.com/endee-io/endee/releases/tag/1.0.0) for recent platform changes
+```bash
+cd backend
+pip install -r requirements.txt
+```
 
-## Docs and Links
+Create your `.env` file:
 
-- [Getting Started](./docs/getting-started.md)
-- [Hosted Documentation](https://docs.endee.io/quick-start)
-- [Release Notes](https://github.com/endee-io/endee/releases/tag/1.0.0)
-- [Sparse Search](./docs/sparse.md)
-- [Filtering](./docs/filter.md)
-- [Backups](./docs/backup-system.md)
+```bash
+# Windows
+python -c "open('.env','w').write('GROQ_API_KEY=your_groq_key_here\nFLASK_DEBUG=false\nALLOWED_ORIGINS=http://127.0.0.1:5500,http://localhost:5500\n')"
 
-## Community and Contact
+# Mac/Linux
+cp .env.example .env
+```
 
-- Join the community on [Discord](https://discord.gg/5HFGqDZQE3)
-- Visit the website at [endee.io](https://endee.io/)
-- For trademark or branding permissions, contact [enterprise@endee.io](mailto:enterprise@endee.io)
+Edit `backend/.env` and replace `your_groq_key_here` with your actual Groq key (starts with `gsk_`).
 
-## Contributing
+### 4. Run the Backend
 
-We welcome contributions from the community to help make vector search faster and more accessible for everyone.
+```bash
+python app.py
+```
 
-- Submit pull requests for fixes, features, and improvements
-- Report bugs or performance issues through GitHub issues
-- Propose enhancements for search quality, performance, and deployment workflows
+Flask starts at `http://127.0.0.1:5000`
+
+### 5. Open the Frontend
+
+Open `frontend/index.html` directly in your browser. No server needed.
+
+---
+
+## Usage
+
+1. Paste your study notes into the **Upload Notes** textarea and click **Upload**
+2. Type a question in the **Ask Question** field and click **Ask**
+3. The assistant retrieves the most relevant note and answers using LLaMA 3
+
+---
+
+## Environment Variables
+
+| Variable | Description |
+|---|---|
+| `GROQ_API_KEY` | Your Groq API key (required) |
+| `FLASK_DEBUG` | Set to `true` for debug mode (default: `false`) |
+| `ALLOWED_ORIGINS` | Comma-separated allowed CORS origins |
+
+---
+
+## Project Structure
+
+```
+endee/
+├── backend/
+│   ├── app.py          # Flask API server
+│   ├── rag.py          # Embedding + semantic search logic
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── index.html      # UI
+│   ├── script.js       # Fetch calls to backend
+│   └── style.css
+├── src/                # Endee C++ vector DB source
+├── docker-compose.yml  # Runs Endee locally
+└── README.md
+```
+
+---
 
 ## License
 
-Endee is open source software licensed under the **Apache License 2.0**. See the [LICENSE](./LICENSE) file for full terms.
-
-## Trademark and Branding
-
-“Endee” and the Endee logo are trademarks of Endee Labs.
-
-The Apache License 2.0 does not grant permission to use the Endee name, logos, or branding in a way that suggests endorsement or affiliation.
-
-If you offer a hosted or managed service based on this software, you must use your own branding and avoid implying it is an official Endee service.
-
-## Third-Party Software
-
-This project includes or depends on third-party software components licensed under their respective open-source licenses. Use of those components is governed by their own license terms.
+See [LICENSE](LICENSE).
